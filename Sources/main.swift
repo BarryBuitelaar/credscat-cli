@@ -1,0 +1,1 @@
+CredsCatCLI.main()

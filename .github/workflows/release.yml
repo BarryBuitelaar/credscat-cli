@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload:
+    name: Build and upload (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            asset_suffix: macos-arm64
+          - os: macos-13
+            asset_suffix: macos-x86_64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set version
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build (release)
+        run: swift build -c release
+
+      - name: Package zip
+        run: |
+          rm -rf dist
+          mkdir -p dist
+          cp .build/release/credscat dist/credscat
+          (cd dist && zip -r "../credscat-v${{ steps.version.outputs.version }}-${{ matrix.asset_suffix }}.zip" credscat)
+
+      - name: Upload assets to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          files: |
+            credscat-v${{ steps.version.outputs.version }}-${{ matrix.asset_suffix }}.zip

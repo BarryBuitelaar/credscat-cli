@@ -19,7 +19,7 @@ jobs:
         include:
           - os: macos-14
             asset_suffix: macos-arm64
-          - os: macos-13
+          - os: macos-12
             asset_suffix: macos-x86_64
 
     steps:
